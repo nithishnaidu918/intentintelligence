@@ -1,0 +1,73 @@
+[
+  {
+    "name": "confused should stay safe",
+    "raw_text": "Maybe... I mean... I don't know, this is kind of tricky.",
+    "threshold": 0.75,
+    "expect_final_intent": "uncertainty",
+    "expect_decision": "safe_fallback",
+    "expect_contains": ["don't know"]
+  },
+  {
+    "name": "polite request",
+    "raw_text": "Could you please close the door?",
+    "threshold": 0.7,
+    "expect_final_intent": "request",
+    "expect_decision": "intent_high_confidence"
+  },
+  {
+    "name": "command",
+    "raw_text": "Close the door.",
+    "threshold": 0.7,
+    "expect_final_intent": "command",
+    "expect_decision": "intent_high_confidence"
+  },
+  {
+    "name": "suggestion",
+    "raw_text": "Maybe we should close the door.",
+    "threshold": 0.7,
+    "expect_final_intent": "suggestion",
+    "expect_decision": "intent_high_confidence"
+  },
+  {
+    "name": "complaint",
+    "raw_text": "Why is the door still open?",
+    "threshold": 0.7,
+    "expect_final_intent": "complaint",
+    "expect_decision": "intent_high_confidence"
+  },
+  {
+    "name": "passive hint",
+    "raw_text": "It's getting cold in here.",
+    "threshold": 0.7,
+    "expect_final_intent": "passive_hint",
+    "expect_decision": "intent_high_confidence"
+  },
+  {
+    "name": "urgency",
+    "raw_text": "Close the door now!",
+    "threshold": 0.7,
+    "expect_final_intent": "urgency",
+    "expect_decision": "intent_high_confidence"
+  },
+  {
+    "name": "authority",
+    "raw_text": "I said close the door.",
+    "threshold": 0.7,
+    "expect_final_intent": "authority",
+    "expect_decision": "intent_high_confidence"
+  },
+  {
+    "name": "inquiry",
+    "raw_text": "Should I close the door?",
+    "threshold": 0.7,
+    "expect_final_intent": "inquiry",
+    "expect_decision": "intent_high_confidence"
+  },
+  {
+    "name": "confirmation",
+    "raw_text": "You closed the door, right?",
+    "threshold": 0.7,
+    "expect_final_intent": "confirmation",
+    "expect_decision": "intent_high_confidence"
+  }
+]

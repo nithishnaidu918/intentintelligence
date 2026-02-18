@@ -1,0 +1,12 @@
+fastapi==0.115.0
+uvicorn==0.30.6
+requests==2.32.3
+python-dotenv==1.0.1
+jsonschema==4.23.0
+sentence-transformers==3.0.1
+numpy==1.26.4
+psycopg[binary]==3.2.9
+httpx==0.28.1
+pyttsx3==2.98
+gTTS==2.5.4
+edge-tts==7.2.7

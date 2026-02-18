@@ -1,0 +1,55 @@
+[
+  {
+    "name": "door context then short command",
+    "session_id": "door-1",
+    "turns": [
+      {
+        "raw_text": "Could you please close the door?",
+        "threshold": 0.7,
+        "expect_final_intent": "request"
+      },
+      {
+        "raw_text": "close it now",
+        "threshold": 0.7,
+        "expect_final_intent": "urgency",
+        "expect_contains": ["close"]
+      }
+    ]
+  },
+  {
+    "name": "uncertainty remains safe",
+    "session_id": "safe-1",
+    "turns": [
+      {
+        "raw_text": "Maybe... I mean... I don't know, this is kind of tricky.",
+        "threshold": 0.75,
+        "expect_final_intent": "uncertainty",
+        "expect_decision": "safe_fallback",
+        "expect_contains": ["don't know"]
+      },
+      {
+        "raw_text": "yeah maybe",
+        "threshold": 0.75,
+        "expect_final_intent": "uncertainty",
+        "expect_decision": "safe_fallback"
+      }
+    ]
+  },
+  {
+    "name": "hint to likely goal",
+    "session_id": "hint-1",
+    "turns": [
+      {
+        "raw_text": "It's getting cold in here.",
+        "threshold": 0.7,
+        "expect_final_intent": "passive_hint"
+      },
+      {
+        "raw_text": "can someone do it",
+        "threshold": 0.7,
+        "expect_final_intent": "request",
+        "expect_contains": ["door"]
+      }
+    ]
+  }
+]

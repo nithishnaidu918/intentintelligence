@@ -1,0 +1,25 @@
+# python
+__pycache__/
+*.pyc
+
+# virtual env
+venv/
+.venv/
+
+# models
+*.pt
+*.pth
+*.bin
+*.onnx
+*.ckpt
+
+# logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
