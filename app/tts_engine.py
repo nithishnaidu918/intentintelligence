@@ -27,8 +27,19 @@ def _tts_gender() -> str:
     return os.getenv("INTEL_TTS_GENDER", "male").strip().lower()
 
 
+def _normalize_gender(gender: str | None) -> str | None:
+    if gender is None:
+        return None
+    value = gender.strip().lower()
+    if value in {"male", "man", "m"}:
+        return "male"
+    if value in {"female", "woman", "f"}:
+        return "female"
+    return None
+
+
 def _tts_accent() -> str:
-    accent = os.getenv("INTEL_TTS_ACCENT", "auto").strip().lower()
+    accent = os.getenv("INTEL_TTS_ACCENT", "indian").strip().lower()
     if accent in {"indian", "india", "en-in", "in"}:
         return "indian"
     return "auto"
@@ -68,7 +79,11 @@ def _timestamped_name(prefix: str, text: str, ext: str) -> Path:
     return _audio_dir() / filename
 
 
-def _select_voice(engine: Any, enforce_hint_only: bool = False) -> tuple[str | None, str | None]:
+def _select_voice(
+    engine: Any,
+    enforce_hint_only: bool = False,
+    gender_override: str | None = None,
+) -> tuple[str | None, str | None]:
     try:
         voices = engine.getProperty("voices") or []
     except Exception:
@@ -94,7 +109,7 @@ def _select_voice(engine: Any, enforce_hint_only: bool = False) -> tuple[str | N
     if enforce_hint_only:
         return None, None
 
-    gender = _tts_gender()
+    gender = _normalize_gender(gender_override) or _tts_gender()
     male_tokens = ["david", "male", "guy", "ravi", "prabhat"]
     female_tokens = ["zira", "female", "jenny", "neerja", "heera", "aria"]
     target_tokens = male_tokens if gender == "male" else female_tokens
@@ -118,6 +133,7 @@ def synthesize_local_wav(
     voice_params: dict[str, Any],
     naturalness_mode: str | None = None,
     enforce_indian_voice: bool = False,
+    gender_override: str | None = None,
 ) -> dict[str, Any]:
     try:
         import pyttsx3
@@ -135,6 +151,7 @@ def synthesize_local_wav(
         selected_voice_id, selected_voice_name = _select_voice(
             engine,
             enforce_hint_only=enforce_indian_voice,
+            gender_override=gender_override,
         )
         if enforce_indian_voice and not selected_voice_id:
             return {
@@ -412,17 +429,22 @@ def _synthesize_gtts_indian(text: str, voice_params: dict[str, Any], naturalness
         }
 
 
-def _edge_voice() -> str:
+def _edge_voice(gender_override: str | None = None) -> str:
     configured = os.getenv("EDGE_TTS_VOICE")
     if configured:
         return configured
-    gender = _tts_gender()
+    gender = _normalize_gender(gender_override) or _tts_gender()
     if gender == "female":
         return "en-IN-NeerjaNeural"
     return "en-IN-PrabhatNeural"
 
 
-def _synthesize_edge_indian(text: str, voice_params: dict[str, Any], naturalness_mode: str | None = None) -> dict[str, Any]:
+def _synthesize_edge_indian(
+    text: str,
+    voice_params: dict[str, Any],
+    naturalness_mode: str | None = None,
+    gender_override: str | None = None,
+) -> dict[str, Any]:
     try:
         import edge_tts
     except Exception:
@@ -430,11 +452,11 @@ def _synthesize_edge_indian(text: str, voice_params: dict[str, Any], naturalness
             "audio_generated": False,
             "audio_path": None,
             "audio_error": "edge_tts_not_installed",
-            "audio_voice_id": _edge_voice(),
-            "audio_voice_name": _edge_voice(),
+            "audio_voice_id": _edge_voice(gender_override),
+            "audio_voice_name": _edge_voice(gender_override),
         }
 
-    voice = _edge_voice()
+    voice = _edge_voice(gender_override)
     high_mode = _is_high_naturalness(naturalness_mode)
     speed = max(0.6, min(1.8, float(voice_params.get("speed", 1.0))))
     if high_mode:
@@ -494,6 +516,7 @@ def _accent_aware_fallback(
     voice_params: dict[str, Any],
     naturalness_mode: str | None,
     indian_required: bool,
+    speaker_gender: str | None = None,
     upstream_error: str | None = None,
 ) -> dict[str, Any]:
     mode = _naturalness_mode(naturalness_mode)
@@ -504,11 +527,13 @@ def _accent_aware_fallback(
             voice_params,
             naturalness_mode,
             enforce_indian_voice=True,
+            gender_override=speaker_gender,
         )
         if local_indian.get("audio_generated"):
             local_indian["audio_backend"] = "local"
             local_indian["audio_naturalness_mode"] = mode
             local_indian["audio_accent"] = "indian"
+            local_indian["audio_speaker_gender"] = _normalize_gender(speaker_gender) or _tts_gender()
             return local_indian
 
         gtts = _synthesize_gtts_indian(text, voice_params, naturalness_mode)
@@ -516,6 +541,7 @@ def _accent_aware_fallback(
             gtts["audio_backend"] = "gtts_in"
             gtts["audio_naturalness_mode"] = mode
             gtts["audio_accent"] = "indian"
+            gtts["audio_speaker_gender"] = _normalize_gender(speaker_gender) or _tts_gender()
             return gtts
 
         if _strict_accent_mode():
@@ -523,16 +549,23 @@ def _accent_aware_fallback(
             gtts["audio_backend"] = "none"
             gtts["audio_naturalness_mode"] = mode
             gtts["audio_accent"] = "indian"
+            gtts["audio_speaker_gender"] = _normalize_gender(speaker_gender) or _tts_gender()
             if upstream_error:
                 gtts["audio_error"] = f"{upstream_error}; {gtts.get('audio_error', 'indian_accent_unavailable')}"
             elif not gtts.get("audio_error"):
                 gtts["audio_error"] = "indian_accent_unavailable"
             return gtts
 
-    local = synthesize_local_wav(text, voice_params, naturalness_mode)
+    local = synthesize_local_wav(
+        text,
+        voice_params,
+        naturalness_mode,
+        gender_override=speaker_gender,
+    )
     local["audio_backend"] = "local-fallback"
     local["audio_naturalness_mode"] = mode
     local["audio_accent"] = "indian" if indian_required else "auto"
+    local["audio_speaker_gender"] = _normalize_gender(speaker_gender) or _tts_gender()
     if upstream_error:
         local["audio_error"] = upstream_error
     return local
@@ -543,10 +576,12 @@ def synthesize_tts_audio(
     voice_params: dict[str, Any],
     naturalness_mode: str | None = None,
     accent_preference: str | None = None,
+    speaker_gender: str | None = None,
 ) -> dict[str, Any]:
     backend = _tts_backend()
     accent = (accent_preference or _tts_accent()).strip().lower()
     indian_required = accent in {"indian", "india", "en-in", "in"}
+    normalized_gender = _normalize_gender(speaker_gender) or _tts_gender()
 
     if backend == "azure":
         result = _synthesize_azure(text, voice_params, naturalness_mode)
@@ -554,12 +589,14 @@ def synthesize_tts_audio(
             result["audio_backend"] = "azure"
             result["audio_naturalness_mode"] = _naturalness_mode(naturalness_mode)
             result["audio_accent"] = "indian" if indian_required else "auto"
+            result["audio_speaker_gender"] = normalized_gender
             return result
         return _accent_aware_fallback(
             text,
             voice_params,
             naturalness_mode,
             indian_required,
+            speaker_gender=normalized_gender,
             upstream_error=result.get("audio_error"),
         )
 
@@ -569,12 +606,14 @@ def synthesize_tts_audio(
             result["audio_backend"] = "elevenlabs"
             result["audio_naturalness_mode"] = _naturalness_mode(naturalness_mode)
             result["audio_accent"] = "indian" if indian_required else "auto"
+            result["audio_speaker_gender"] = normalized_gender
             return result
         return _accent_aware_fallback(
             text,
             voice_params,
             naturalness_mode,
             indian_required,
+            speaker_gender=normalized_gender,
             upstream_error=result.get("audio_error"),
         )
 
@@ -584,27 +623,31 @@ def synthesize_tts_audio(
             result["audio_backend"] = "gtts_in"
             result["audio_naturalness_mode"] = _naturalness_mode(naturalness_mode)
             result["audio_accent"] = "indian"
+            result["audio_speaker_gender"] = normalized_gender
             return result
         return _accent_aware_fallback(
             text,
             voice_params,
             naturalness_mode,
             indian_required=True,
+            speaker_gender=normalized_gender,
             upstream_error=result.get("audio_error"),
         )
 
     if backend == "edge":
-        result = _synthesize_edge_indian(text, voice_params, naturalness_mode)
+        result = _synthesize_edge_indian(text, voice_params, naturalness_mode, normalized_gender)
         if result.get("audio_generated") or not _local_fallback_enabled():
             result["audio_backend"] = "edge"
             result["audio_naturalness_mode"] = _naturalness_mode(naturalness_mode)
             result["audio_accent"] = "indian"
+            result["audio_speaker_gender"] = normalized_gender
             return result
         return _accent_aware_fallback(
             text,
             voice_params,
             naturalness_mode,
             indian_required=True,
+            speaker_gender=normalized_gender,
             upstream_error=result.get("audio_error"),
         )
 
@@ -614,10 +657,17 @@ def synthesize_tts_audio(
             voice_params,
             naturalness_mode,
             indian_required=True,
+            speaker_gender=normalized_gender,
         )
 
-    result = synthesize_local_wav(text, voice_params, naturalness_mode)
+    result = synthesize_local_wav(
+        text,
+        voice_params,
+        naturalness_mode,
+        gender_override=normalized_gender,
+    )
     result["audio_backend"] = "local"
     result["audio_naturalness_mode"] = _naturalness_mode(naturalness_mode)
     result["audio_accent"] = "indian" if indian_required else "auto"
+    result["audio_speaker_gender"] = normalized_gender
     return result

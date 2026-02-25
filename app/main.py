@@ -104,6 +104,7 @@ class IntentTTSRequest(BaseModel):
     context_tone: str | None = Field(None, min_length=2, max_length=32)
     naturalness_mode: str | None = Field(None, min_length=4, max_length=16)
     accent: str | None = Field(None, min_length=2, max_length=16)
+    speaker_gender: str | None = Field(None, min_length=4, max_length=8)
 
 
 class IntentTTSResponse(IntentResponse):
@@ -113,6 +114,7 @@ class IntentTTSResponse(IntentResponse):
     audio_backend: str | None = None
     audio_naturalness_mode: str | None = None
     audio_accent: str | None = None
+    audio_speaker_gender: str | None = None
     audio_voice_id: str | None = None
     audio_voice_name: str | None = None
 
@@ -162,6 +164,7 @@ def intent_tts_endpoint(payload: IntentTTSRequest) -> IntentTTSResponse:
             voice_params=result.get("voice_parameters", {}),
             naturalness_mode=payload.naturalness_mode,
             accent_preference=payload.accent,
+            speaker_gender=payload.speaker_gender,
         )
         result.update(tts_result)
     except RuntimeError as exc:

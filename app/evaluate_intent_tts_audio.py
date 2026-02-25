@@ -41,6 +41,26 @@ def main() -> None:
                 "accent": "indian",
             },
         },
+        {
+            "name": "female signer indian voice",
+            "body": {
+                "raw_text": "please close the door now",
+                "intent_threshold": 0.7,
+                "naturalness_mode": "high",
+                "accent": "indian",
+                "speaker_gender": "female",
+            },
+        },
+        {
+            "name": "male signer indian voice",
+            "body": {
+                "raw_text": "please close the door now",
+                "intent_threshold": 0.7,
+                "naturalness_mode": "high",
+                "accent": "indian",
+                "speaker_gender": "male",
+            },
+        },
     ]
 
     print("Intent TTS Audio Evaluation")
@@ -58,6 +78,7 @@ def main() -> None:
         print("Audio backend:", data.get("audio_backend"))
         print("Audio naturalness mode:", data.get("audio_naturalness_mode"))
         print("Audio accent:", data.get("audio_accent"))
+        print("Audio speaker gender:", data.get("audio_speaker_gender"))
         print("Audio path:", data.get("audio_path"))
         print("Audio error:", data.get("audio_error"))
         print("Audio voice name:", data.get("audio_voice_name"))
